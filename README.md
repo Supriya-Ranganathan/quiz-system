@@ -1,4 +1,4 @@
-# ⚡ QuizMaster — Online Quiz System
+git init# ⚡ QuizMaster — Online Quiz System
 
 A full-stack, backend-intensive online quiz system built with **Node.js + Express**, **MySQL**, and a modern vanilla JS frontend.
 

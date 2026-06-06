@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizMaster — Online Quiz System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="inner">
+    <a class="logo" href="#" onclick="state.user&&showPage(state.user.role==='admin'?'page-admin':'page-home')">
+      <span class="logo-icon">⚡</span>QuizMaster
+    </a>
+    <div class="nav-links">
+      <!-- Logged-out links -->
+      <div id="nav-auth">
+        <a href="#" onclick="showPage('page-login')">Login</a>
+        <a href="#" onclick="showPage('page-register')" class="btn-primary btn">Register</a>
+      </div>
+      <!-- Logged-in links -->
+      <div id="nav-user" class="hidden nav-user">
+        <a href="#" onclick="showPage('page-home');loadQuizList()">🏠 Quizzes</a>
+        <a href="#" onclick="showPage('page-history');loadHistory()">📋 History</a>
+        <a id="nav-admin-link" href="#" onclick="showPage('page-admin');loadAdminDashboard()" class="hidden">⚙️ Admin</a>
+        <div class="avatar" id="nav-avatar-letter">U</div>
+        <span style="color:var(--muted);font-size:0.9rem" id="nav-username"></span>
+        <button onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Toast container ─────────────────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<!-- ── Modal ──────────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Modal</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: Login
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-login">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-title">
+        <span class="icon">⚡</span>
+        <h2>Sign in to QuizMaster</h2>
+        <p class="text-muted mt-1">Test your knowledge, track your progress</p>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="login-email" type="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="login-password" type="password" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg mt-2">Sign In →</button>
+      </form>
+      <p class="text-center text-muted mt-3" style="font-size:0.9rem">
+        No account? <a href="#" onclick="showPage('page-register')" style="color:var(--accent)">Register free</a>
+      </p>
+      <div class="card mt-3" style="font-size:0.82rem;color:var(--muted);padding:0.75rem 1rem">
+        🔑 Default admin: <strong>admin@quizsystem.com</strong> / <strong>Admin@1234</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: Register
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-register">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-title">
+        <span class="icon">🚀</span>
+        <h2>Create Account</h2>
+        <p class="text-muted mt-1">Join thousands of learners</p>
+      </div>
+      <form onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input id="reg-username" type="text" placeholder="cooluser123" required minlength="3">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input id="reg-email" type="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label>Password <span class="text-muted">(min 8 chars, 1 uppercase, 1 number)</span></label>
+          <input id="reg-password" type="password" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg mt-2">Create Account →</button>
+      </form>
+      <p class="text-center text-muted mt-3" style="font-size:0.9rem">
+        Already have an account? <a href="#" onclick="showPage('page-login')" style="color:var(--accent)">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: Home (Quiz List)
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-home">
+  <div class="container">
+    <div class="section-header mt-4">
+      <div class="section-title">
+        <span class="section-icon">📚</span>
+        <h2>Available Quizzes</h2>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="loadQuizList()">🔄 Refresh</button>
+    </div>
+    <div class="card-grid" id="quiz-grid">
+      <p class="text-muted">Loading...</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: Quiz Taking
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-quiz">
+  <div class="container">
+    <div class="quiz-header mt-2">
+      <div>
+        <h3 id="quiz-title-display">Quiz</h3>
+        <div class="quiz-progress-info mt-1">
+          <span class="text-muted" style="font-size:0.85rem" id="q-progress-text">Question 1</span>
+          <span class="text-muted" style="font-size:0.85rem" id="q-answered-count">0 answered</span>
+        </div>
+      </div>
+      <div class="timer-wrap">
+        <span class="timer-icon">⏱</span>
+        <span class="timer-display" id="timer-display">--:--</span>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress mb-2">
+      <div class="progress-bar" id="q-progress-bar" style="width:0%"></div>
+    </div>
+
+    <!-- Question dots nav -->
+    <div class="q-dots mb-2" id="q-dots"></div>
+
+    <!-- Question display -->
+    <div id="question-area"></div>
+
+    <!-- Navigation -->
+    <div class="flex gap-1 mt-3">
+      <button class="btn btn-secondary" id="btn-prev" onclick="prevQuestion()">← Back</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Next →</button>
+      <button class="btn btn-danger" onclick="confirmSubmit()" style="margin-left:auto">
+        🏁 Submit Quiz
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: Result
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-result">
+  <div class="container">
+    <div id="result-hero" class="mt-2"></div>
+    <div class="flex gap-1 mb-3">
+      <button class="btn btn-primary" onclick="showPage('page-home');loadQuizList()">← Back to Quizzes</button>
+      <button class="btn btn-secondary" onclick="showPage('page-history');loadHistory()">📋 View History</button>
+    </div>
+    <h3 class="mb-2">📝 Review Answers</h3>
+    <div id="result-review"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: History
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-history">
+  <div class="container">
+    <div class="section-header mt-4">
+      <div class="section-title">
+        <span class="section-icon">📋</span>
+        <h2>My Quiz History</h2>
+      </div>
+    </div>
+    <div id="history-list"><p class="text-muted">Loading...</p></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE: Admin
+═════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-admin">
+  <div class="container">
+    <div class="section-header mt-4">
+      <div class="section-title">
+        <span class="section-icon">⚙️</span>
+        <h2>Admin Panel</h2>
+      </div>
+    </div>
+
+    <!-- Tab buttons -->
+    <div class="flex gap-1 mb-3" style="border-bottom:1px solid var(--border);padding-bottom:0.5rem">
+      <button class="btn btn-secondary btn-sm admin-tab-btn" data-tab="dashboard" onclick="showAdminTab('dashboard')">📊 Dashboard</button>
+      <button class="btn btn-secondary btn-sm admin-tab-btn" data-tab="quizzes"   onclick="showAdminTab('quizzes')">📚 Quizzes</button>
+      <button class="btn btn-secondary btn-sm admin-tab-btn" data-tab="users"     onclick="showAdminTab('users')">👥 Users</button>
+      <button class="btn btn-secondary btn-sm admin-tab-btn" data-tab="results"   onclick="showAdminTab('results')">🏆 Results</button>
+    </div>
+
+    <!-- Dashboard tab -->
+    <div id="admin-tab-dashboard" class="admin-tab-content">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" id="stat-users">—</div><div class="stat-key">👥 Users</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-quizzes">—</div><div class="stat-key">📚 Quizzes</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-results">—</div><div class="stat-key">🏆 Submissions</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-active">—</div><div class="stat-key">🟢 Active Sessions</div></div>
+      </div>
+      <h3>Recent Activity</h3>
+      <div id="recent-activity"><p class="text-muted">Loading...</p></div>
+    </div>
+
+    <!-- Quizzes tab -->
+    <div id="admin-tab-quizzes" class="admin-tab-content hidden">
+      <div class="section-header">
+        <h3>Manage Quizzes</h3>
+        <button class="btn btn-primary btn-sm" onclick="openCreateQuizModal()">➕ New Quiz</button>
+      </div>
+      <div id="admin-quiz-list"><p class="text-muted">Loading...</p></div>
+    </div>
+
+    <!-- Users tab -->
+    <div id="admin-tab-users" class="admin-tab-content hidden">
+      <h3 class="mb-2">Manage Users</h3>
+      <div id="admin-user-list"><p class="text-muted">Loading...</p></div>
+    </div>
+
+    <!-- Results tab -->
+    <div id="admin-tab-results" class="admin-tab-content hidden">
+      <h3 class="mb-2">All Results (last 100)</h3>
+      <div id="admin-results-list"><p class="text-muted">Loading...</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Active tab indicator styling -->
+<style>
+  .admin-tab-btn.active { background: var(--grad); color: #fff; border-color: transparent; }
+</style>
+
+<script src="/js/app.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>
